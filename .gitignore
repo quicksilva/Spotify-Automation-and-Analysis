@@ -1,1 +1,4 @@
 Spotify.code-workspace
+.cache/spotify-tools/
+__pycache__/
+*.pyc
