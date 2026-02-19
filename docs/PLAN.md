@@ -1,0 +1,248 @@
+# Spotify Tools — Implementation Plan (CLI)
+
+## Summary
+Build a Python CLI in this repo that authenticates to Spotify via OAuth **Authorization Code + PKCE** (local browser login), then provides three capabilities:
+
+1. **Classify artists → genre**: accept a user-provided list of artists and return each artist with a genre.
+2. **Consolidated playlist**: given a list of artists, create a new playlist containing the **top 5 tracks** of each artist (de-duped).
+3. **Liked songs per artist**: given a list of artists, show how many songs the user has liked for each artist; optionally export all liked songs grouped by artist.
+
+Decisions already made:
+- Interface: CLI
+- Language/runtime: Python
+- Spotify SDK: Tekore
+- OAuth: PKCE local login (no client secret)
+- Artist input: mixed (IDs/URLs/names) with interactive disambiguation by default
+- Genre output: top 1 Spotify genre; fallback `"unknown"`
+- Playlist: create new playlist each run; prompt for public/private each run; de-dupe by track ID
+- Top tracks market: infer from user profile country (fallback `"US"`)
+- Likes attribution: count a liked track for an artist if the artist appears anywhere in the track’s artist list (incl. features)
+- Detailed liked listing: write JSON file (avoid dumping huge output to terminal)
+- Python tooling: `uv`
+- Default playlist name: `"Artist Top 5 Mix"`
+- If targeting an existing playlist later: support append (default) and `--replace` to overwrite contents
+
+---
+
+## UX / CLI Surface
+
+### Console script
+Create a console script named `spotify-tools` with subcommands:
+
+- `spotify-tools classify --artists <path> [--out <path>] [--non-interactive] [--json]`
+- `spotify-tools playlist --artists <path> [--name <string>] [--description <string>] [--out <path>] [--dry-run] [--non-interactive] [--json]`
+- `spotify-tools likes --artists <path> [--out <path>] [--list] [--list-out <path>] [--non-interactive] [--json]`
+
+Common options:
+- `--config <path>`: optional config file (default: `spotify-tools.toml` at repo root if present)
+- `--cache-dir <path>`: token + caches (default: `.cache/spotify-tools/`)
+
+### Artist input file formats (`--artists`)
+Accept:
+- `.txt`: one entry per line; ignore blanks; ignore lines starting with `#`
+- `.csv`: column named `artist` preferred; else first column
+- `.json`: array of strings
+
+Each entry may be:
+- Spotify artist ID: `1vCWHaC5f2uS3yhpwWbIA6`
+- Spotify artist URI: `spotify:artist:...`
+- Spotify artist URL: `https://open.spotify.com/artist/...`
+- Plain name: `Radiohead`
+
+Resolution behavior:
+- Default: if name is ambiguous, prompt to choose from top N results (display: name, followers, genres if available).
+- With `--non-interactive`: fail fast and report unresolved/ambiguous entries.
+
+---
+
+## Outputs (JSON Contracts)
+
+All commands print a JSON object to stdout. If `--out` is provided, also write the JSON to that file.
+
+### `classify` output
+```json
+{
+  "generated_at": "ISO-8601",
+  "market": "US",
+  "artists": [
+    {
+      "input": "Radiohead",
+      "artist_id": "…",
+      "name": "Radiohead",
+      "genre": "alternative rock",
+      "spotify_genres": ["alternative rock", "art rock"]
+    }
+  ],
+  "unresolved": []
+}
+```
+
+Genre rule:
+- If Spotify artist `genres` array is non-empty: `genre = genres[0]`
+- Else: `genre = "unknown"` and `spotify_genres = []`
+
+### `playlist` output
+```json
+{
+  "generated_at": "ISO-8601",
+  "market": "US",
+  "playlist": { "id": "…", "name": "Artist Top 5 Mix", "public": false, "url": "…" },
+  "added_track_ids": ["…"],
+  "skipped": {
+    "duplicate_track_ids": ["…"],
+    "unavailable_in_market": ["…"]
+  },
+  "per_artist": [
+    {
+      "artist_id": "…",
+      "name": "…",
+      "top_track_ids": ["…"],
+      "added_track_ids": ["…"]
+    }
+  ]
+}
+```
+
+Behavior:
+- Collect top tracks per artist, take first 5, then de-dupe globally by track ID (stable order).
+- Add to a **new** playlist each run (default lifecycle).
+- `--dry-run` computes results but does not create playlist or add tracks.
+
+### `likes` output
+```json
+{
+  "generated_at": "ISO-8601",
+  "artists": [
+    { "artist_id": "…", "name": "…", "liked_count": 12 }
+  ]
+}
+```
+
+If `--list` is set:
+- Write a grouped export to `--list-out` or default `liked_songs_by_artist.json`.
+
+---
+
+## Auth & Permissions (PKCE)
+
+### Spotify app setup (documented in README)
+- Create a Spotify Developer app
+- Use `SPOTIFY_CLIENT_ID`
+- Configure redirect URI, default:
+  - `http://127.0.0.1:8765/callback`
+
+### Token persistence
+- Store token/refresh info at: `.cache/spotify-tools/token.json`
+- Store artist resolution cache at: `.cache/spotify-tools/artist_cache.json`
+- Never store a client secret (PKCE)
+
+### Scopes
+Request at login:
+- `user-read-private` (profile/country market inference)
+- `user-library-read` (liked tracks)
+- `playlist-modify-private`
+- `playlist-modify-public` (needed because playlist visibility is “ask each run”)
+
+---
+
+## Spotify Data / API Use (Tekore)
+
+### Market inference
+- Fetch current user profile; use `country` as `market`.
+- If missing, fallback to `"US"` and log a warning.
+
+### Command logic
+
+#### Classify
+1. Parse artist inputs from file.
+2. Resolve each to an artist ID (cache results).
+3. Fetch artist objects.
+4. Emit genre classification JSON.
+
+#### Playlist (Top 5 per artist)
+1. Resolve artist IDs.
+2. For each artist:
+   - Fetch top tracks with `market`.
+   - Take first 5 track IDs.
+3. De-dupe globally by track ID.
+4. Prompt user: public/private (each run).
+5. Create playlist under current user.
+6. Add tracks in batches of 100.
+7. Emit playlist JSON summary.
+
+#### Likes (Count and optional listing)
+1. Resolve requested artist IDs.
+2. Iterate through all saved tracks (pagination).
+3. For each liked track:
+   - Build set of artist IDs on the track.
+   - For each requested artist ID present: increment count.
+   - If `--list`: append track metadata into that artist’s list.
+4. Emit counts JSON.
+5. If `--list`: write grouped JSON to file.
+
+Attribution rule: “Any artist on track” (includes featured artists).
+
+---
+
+## Reliability: Rate limits, retries, and progress
+- Centralize API calls in one wrapper:
+  - On HTTP 429: respect `Retry-After`, retry.
+  - On transient 5xx: exponential backoff, capped retries.
+- Show progress for long scans (`likes`) (e.g., tracks processed).
+
+---
+
+## Repo Structure (planned)
+
+- `pyproject.toml` (uv-managed deps; console script entrypoint)
+- `src/spotify_tools/`
+  - `cli.py`
+  - `config.py`
+  - `auth.py`
+  - `spotify_client.py`
+  - `input_artists.py`
+  - `resolve_artists.py`
+  - `classify_cmd.py`
+  - `playlist_cmd.py`
+  - `likes_cmd.py`
+  - `output.py`
+- `tests/` (pytest)
+- `examples/` (sample artist list files)
+
+---
+
+## Edge Cases (explicit behaviors)
+- Ambiguous artist name:
+  - default: prompt to choose
+  - `--non-interactive`: fail with details
+- Artist with no genres: output `"unknown"`
+- Artist top tracks empty/unavailable in market: skip, record under `unavailable_in_market`
+- Duplicate tracks across artists: only add once to playlist, record skipped duplicates
+- Likes that match multiple requested artists: count for each
+- Large `--list` output: always write to file, avoid huge terminal output by default
+
+---
+
+## Testing Plan
+
+### Unit tests (pytest)
+- Parse `.txt`, `.csv`, `.json` artist lists
+- Extract/normalize artist IDs from URLs/URIs
+- Resolution policy behavior (`--non-interactive` fail fast)
+- De-dupe logic preserves stable order
+- Likes attribution (“any artist on track”) mapping logic
+- Output schema shape smoke tests
+
+### Manual integration checks
+- `spotify-tools classify --artists examples/artists.txt`
+- `spotify-tools playlist --artists examples/artists.txt --dry-run`
+- `spotify-tools likes --artists examples/artists.txt --list --list-out liked.json`
+
+---
+
+## Acceptance Criteria
+- Can authenticate via PKCE locally and refresh tokens from cache.
+- `classify` returns a deterministic genre per artist (or `"unknown"`).
+- `playlist` creates a playlist and adds up to 5 tracks per artist (minus duplicates/unavailable tracks).
+- `likes` reports liked counts per artist and optionally exports grouped track details.
+- Clear errors for unresolved artists in non-interactive mode.
