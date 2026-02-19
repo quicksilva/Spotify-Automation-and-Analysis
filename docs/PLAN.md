@@ -30,10 +30,10 @@ Status values: `Not started` | `In progress` | `Done`
 
 | Phase | Scope / deliverable | Status | Notes |
 | --- | --- | --- | --- |
-| 1. Repo + CLI skeleton | Add `pyproject.toml`, `src/spotify_tools/`, console entrypoint, config/logging scaffolding | Not started |  |
-| 2. Auth (PKCE) + token/cache | Tekore PKCE login, local callback, refresh flow, persist token under `.cache/spotify-tools/` | Not started |  |
-| 3. Artist inputs + resolution | Parse `.txt/.csv/.json`, normalize IDs/URLs/URIs, search + interactive disambiguation + caching, `--non-interactive` fail-fast | Not started |  |
-| 4. Command: `classify` | Fetch artist objects and emit JSON with `genre = genres[0]` else `"unknown"` | Not started |  |
+| 1. Repo + CLI skeleton | Add `pyproject.toml`, `src/spotify_tools/`, console entrypoint, config/logging scaffolding | Done | Added package metadata, CLI parser, entrypoint, and config loader. |
+| 2. Auth (PKCE) + token/cache | Tekore PKCE login, local callback, refresh flow, persist token under `.cache/spotify-tools/` | Done | Implemented PKCE callback flow + refresh token persistence in `.cache/spotify-tools/token.json`. |
+| 3. Artist inputs + resolution | Parse `.txt/.csv/.json`, normalize IDs/URLs/URIs, search + interactive disambiguation + caching, `--non-interactive` fail-fast | Done | Added file parsing, identifier normalization, search resolution, interactive prompt, cache file, and fail-fast behavior. |
+| 4. Command: `classify` | Fetch artist objects and emit JSON with `genre = genres[0]` else `"unknown"` | Done | Implemented classify pipeline and JSON output contract with `"unknown"` fallback. |
 | 5. Command: `playlist` | Infer market, fetch top tracks, take 5, global de-dupe, prompt visibility, create playlist, batch add, `--dry-run` | Not started |  |
 | 6. Command: `likes` | Paginate saved tracks, compute per-artist liked counts (any-artist match), optional grouped export JSON | Not started |  |
 | 7. Hardening + tests + docs | Retry/429 handling, progress output, pytest unit tests, `README.md` setup + examples, `.gitignore` updates | Not started |  |
