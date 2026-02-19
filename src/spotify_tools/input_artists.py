@@ -1,0 +1,81 @@
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+import re
+
+ARTIST_ID_PATTERN = re.compile(r"^[A-Za-z0-9]{22}$")
+ARTIST_URI_PATTERN = re.compile(r"^spotify:artist:([A-Za-z0-9]{22})$", re.IGNORECASE)
+ARTIST_URL_PATTERN = re.compile(
+    r"^(?:https?://)?open\.spotify\.com/artist/([A-Za-z0-9]{22})(?:[/?].*)?$",
+    re.IGNORECASE,
+)
+
+
+def load_artist_inputs(path: str | Path) -> list[str]:
+    input_path = Path(path)
+    if not input_path.exists():
+        raise ValueError(f"Artists file not found: {input_path}")
+
+    extension = input_path.suffix.lower()
+    if extension == ".txt":
+        return _load_txt(input_path)
+    if extension == ".csv":
+        return _load_csv(input_path)
+    if extension == ".json":
+        return _load_json(input_path)
+    raise ValueError("Unsupported artists file extension. Use .txt, .csv, or .json.")
+
+
+def parse_artist_identifier(value: str) -> str | None:
+    normalized = value.strip()
+    if not normalized:
+        return None
+    if ARTIST_ID_PATTERN.fullmatch(normalized):
+        return normalized
+
+    uri_match = ARTIST_URI_PATTERN.fullmatch(normalized)
+    if uri_match:
+        return uri_match.group(1)
+
+    url_match = ARTIST_URL_PATTERN.fullmatch(normalized)
+    if url_match:
+        return url_match.group(1)
+
+    return None
+
+
+def _load_txt(path: Path) -> list[str]:
+    results: list[str] = []
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        results.append(line)
+    return results
+
+
+def _load_csv(path: Path) -> list[str]:
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        rows = list(csv.reader(handle))
+    if not rows:
+        return []
+
+    header = [column.strip().lower() for column in rows[0]]
+    if "artist" in header:
+        artist_index = header.index("artist")
+        return [
+            row[artist_index].strip()
+            for row in rows[1:]
+            if len(row) > artist_index and row[artist_index].strip()
+        ]
+
+    return [row[0].strip() for row in rows if row and row[0].strip()]
+
+
+def _load_json(path: Path) -> list[str]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, list) or not all(isinstance(item, str) for item in payload):
+        raise ValueError("JSON artists file must be an array of strings.")
+    return [item.strip() for item in payload if item.strip()]
