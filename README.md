@@ -1,0 +1,57 @@
+## spotify-tools
+
+CLI utilities for Spotify workflows (artist genre classification now; playlist + likes later).
+
+### Prerequisites
+- Python 3.9+
+- A Spotify Developer app (Spotify Dashboard)
+  - Copy the app's Client ID
+  - Add a Redirect URI (default used by this repo): `http://127.0.0.1:8765/callback`
+
+### Setup
+Set environment variable:
+- `SPOTIFY_CLIENT_ID` (required)
+
+Optional:
+- `SPOTIFY_REDIRECT_URI` (defaults to `http://127.0.0.1:8765/callback`)
+- `SPOTIFY_TOOLS_CACHE_DIR` (defaults to `.cache/spotify-tools/`)
+
+Install dependencies (pick one):
+```powershell
+pip install -e .
+```
+
+If you use `uv`:
+```powershell
+uv pip install -e .
+```
+
+### Usage (phase 1-4)
+`classify` reads a list of artists, resolves them to Spotify artist IDs, then returns the top Spotify genre per artist (or `"unknown"`).
+
+Create an artists file, for example `artists.txt`:
+```text
+# IDs, URLs, URIs, or names
+Radiohead
+spotify:artist:1dfeR4HaWDbWqFHLkxsg1d
+https://open.spotify.com/artist/4Z8W4fKeB5YxbusRsdQVPb
+```
+
+Run:
+```powershell
+spotify-tools classify --artists artists.txt
+```
+
+Non-interactive (fails on ambiguous/unresolvable inputs):
+```powershell
+spotify-tools classify --artists artists.txt --non-interactive
+```
+
+Write output JSON to a file:
+```powershell
+spotify-tools classify --artists artists.txt --out out/classify.json
+```
+
+### Notes
+- Tokens and caches are stored under `.cache/spotify-tools/` (gitignored).
+- First run opens your browser for Spotify OAuth (PKCE). The local tool listens on the configured redirect host/port.
