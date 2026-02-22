@@ -69,3 +69,15 @@ spotify-tools classify --artists artists.txt --out out/classify.json
 ### Notes
 - Tokens and caches are stored under `.cache/spotify-tools/` (gitignored).
 - First run opens your browser for Spotify OAuth (PKCE). The local tool listens on the configured redirect host/port.
+
+### Codex skills (repo-local)
+This repo also includes Codex CLI skills under `skills/` (separate from the `spotify-tools` Python package).
+
+- `skills/parse-artists/`: splits a lineup CSV `artist_original` column into clean per-artist rows (expands `B2B`/`B3B`/`W/`, strips trailing parenthetical set descriptors).
+
+Run the bundled script directly:
+```powershell
+python skills/parse-artists/scripts/parse_artists.py --input temp/input/EDC_2016_Lineup.csv --output temp/output/EDC_2016_Lineup_parsed.csv
+```
+
+Note: `temp/` is gitignored in this repo.

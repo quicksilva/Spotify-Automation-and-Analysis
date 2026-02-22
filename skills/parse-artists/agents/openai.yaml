@@ -1,0 +1,4 @@
+interface:
+  display_name: "Parse Artists"
+  short_description: "Split B2B/B3B lineup artists"
+  default_prompt: "Use $parse-artists to split a lineup CSV's artist_original column into per-artist rows and write a parsed output CSV."
