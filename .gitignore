@@ -1,5 +1,6 @@
 Spotify.code-workspace
 .cache/spotify-tools/
+.venv/
 __pycache__/
 *.pyc
 .env

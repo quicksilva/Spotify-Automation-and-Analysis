@@ -33,6 +33,8 @@ pip install -e .
 
 If you use `uv`:
 ```powershell
+uv venv
+.\.venv\Scripts\Activate.ps1
 uv pip install -e .
 ```
 
