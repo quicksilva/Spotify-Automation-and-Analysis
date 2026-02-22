@@ -4,6 +4,8 @@ import argparse
 import logging
 from typing import Sequence
 
+from dotenv import find_dotenv, load_dotenv
+
 from spotify_tools.auth import get_token, persist_refresh_token
 from spotify_tools.classify_cmd import run_classify
 from spotify_tools.config import AppConfig, load_config
@@ -16,6 +18,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
+    dotenv_path = find_dotenv(usecwd=True)
+    if dotenv_path:
+        load_dotenv(dotenv_path, override=False)
     configure_logging(args.verbose)
 
     try:

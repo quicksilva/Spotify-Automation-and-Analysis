@@ -11,6 +11,7 @@ requires-python = ">=3.9"
 dependencies = [
   "tekore>=6.0,<7",
   "tomli>=2.0.1; python_version < '3.11'",
+  "python-dotenv>=1.0,<2",
 ]
 
 [project.scripts]

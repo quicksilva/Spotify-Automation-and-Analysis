@@ -9,7 +9,7 @@ CLI utilities for Spotify workflows (artist genre classification now; playlist +
   - Add a Redirect URI (default used by this repo): `http://127.0.0.1:8765/callback`
 
 ### Setup
-Set environment variable:
+Set environment variable (or create a `.env` file — auto-loaded if present):
 - `SPOTIFY_CLIENT_ID` (required)
 
 Optional:
