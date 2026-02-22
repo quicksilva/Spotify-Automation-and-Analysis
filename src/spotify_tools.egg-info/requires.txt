@@ -1,0 +1,5 @@
+tekore<7,>=6.0
+python-dotenv<2,>=1.0
+
+[:python_version < "3.11"]
+tomli>=2.0.1
