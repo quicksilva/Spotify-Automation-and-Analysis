@@ -9,12 +9,22 @@ CLI utilities for Spotify workflows (artist genre classification now; playlist +
   - Add a Redirect URI (default used by this repo): `http://127.0.0.1:8765/callback`
 
 ### Setup
-Set environment variable (or create a `.env` file — auto-loaded if present):
+Set environment variable (or create a `.env` file; auto-loaded if present):
 - `SPOTIFY_CLIENT_ID` (required)
 
 Optional:
 - `SPOTIFY_REDIRECT_URI` (defaults to `http://127.0.0.1:8765/callback`)
 - `SPOTIFY_TOOLS_CACHE_DIR` (defaults to `.cache/spotify-tools/`)
+
+You can also use a config file (`spotify-tools.toml` in the repo root, or pass `--config <path>`):
+```toml
+[spotify]
+client_id = "your_client_id"
+redirect_uri = "http://127.0.0.1:8765/callback"
+
+[app]
+cache_dir = ".cache/spotify-tools"
+```
 
 Install dependencies (pick one):
 ```powershell
@@ -41,6 +51,8 @@ Run:
 ```powershell
 spotify-tools classify --artists artists.txt
 ```
+
+Note: `playlist` and `likes` subcommands are present but not implemented yet.
 
 Non-interactive (fails on ambiguous/unresolvable inputs):
 ```powershell

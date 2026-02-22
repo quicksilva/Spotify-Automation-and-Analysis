@@ -45,9 +45,11 @@ Status values: `Not started` | `In progress` | `Done`
 ### Console script
 Create a console script named `spotify-tools` with subcommands:
 
-- `spotify-tools classify --artists <path> [--out <path>] [--non-interactive] [--json]`
-- `spotify-tools playlist --artists <path> [--name <string>] [--description <string>] [--out <path>] [--dry-run] [--non-interactive] [--json]`
-- `spotify-tools likes --artists <path> [--out <path>] [--list] [--list-out <path>] [--non-interactive] [--json]`
+- `spotify-tools classify --artists <path> [--out <path>] [--non-interactive]`
+- `spotify-tools playlist --artists <path> [--name <string>] [--description <string>] [--out <path>] [--dry-run] [--non-interactive]`
+- `spotify-tools likes --artists <path> [--out <path>] [--list] [--list-out <path>] [--non-interactive]`
+
+Current status: only `classify` is implemented; `playlist` and `likes` are planned.
 
 Common options:
 - `--config <path>`: optional config file (default: `spotify-tools.toml` at repo root if present)
@@ -73,7 +75,7 @@ Resolution behavior:
 
 ## Outputs (JSON Contracts)
 
-All commands print a JSON object to stdout. If `--out` is provided, also write the JSON to that file.
+All implemented commands print a JSON object to stdout. If `--out` is provided, also write the JSON to that file.
 
 ### `classify` output
 ```json
@@ -251,8 +253,8 @@ Attribution rule: “Any artist on track” (includes featured artists).
 
 ### Manual integration checks
 - `spotify-tools classify --artists examples/artists.txt`
-- `spotify-tools playlist --artists examples/artists.txt --dry-run`
-- `spotify-tools likes --artists examples/artists.txt --list --list-out liked.json`
+  - (planned) `spotify-tools playlist --artists examples/artists.txt --dry-run`
+  - (planned) `spotify-tools likes --artists examples/artists.txt --list --list-out liked.json`
 
 ---
 
