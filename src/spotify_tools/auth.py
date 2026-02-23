@@ -83,7 +83,7 @@ def _interactive_pkce_login(
     credentials: tk.RefreshingCredentials,
     config: AppConfig,
 ) -> tk.RefreshingToken:
-    user_auth = tk.UserAuth(credentials, config.scopes, pkce=True)
+    user_auth = tk.UserAuth(credentials, " ".join(config.scopes), pkce=True)
     opened = webbrowser.open(user_auth.url, new=1, autoraise=True)
     if not opened:
         print(f"Open this URL in your browser to continue authentication:\n{user_auth.url}")
