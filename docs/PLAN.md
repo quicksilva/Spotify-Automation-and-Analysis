@@ -1,18 +1,19 @@
 # Spotify Tools — Implementation Plan (CLI)
 
 ## Summary
-Build a Python CLI in this repo that authenticates to Spotify via OAuth **Authorization Code + PKCE** (local browser login), then provides three capabilities:
+Build a Python CLI in this repo that authenticates to Spotify via OAuth **Authorization Code + PKCE** (local browser login), then provides four capabilities:
 
-1. **Classify artists → genre**: accept a user-provided list of artists and return each artist with a genre.
-2. **Consolidated playlist**: given a list of artists, create a new playlist containing the **top 5 tracks** of each artist (de-duped).
-3. **Liked songs per artist**: given a list of artists, show how many songs the user has liked for each artist; optionally export all liked songs grouped by artist.
+1. **Resolve artists → Spotify IDs (at scale)**: accept a large list of artist inputs and produce a reusable mapping (plus an offline review file for ambiguous names).
+2. **Classify artists → genre**: accept a list of artists and return each artist with a genre.
+3. **Consolidated playlist**: given a list of artists, create a new playlist containing the **top 5 tracks** of each artist (de-duped).
+4. **Liked songs per artist**: given a list of artists, show how many songs the user has liked for each artist; optionally export all liked songs grouped by artist.
 
 Decisions already made:
 - Interface: CLI
 - Language/runtime: Python
 - Spotify SDK: Tekore
 - OAuth: PKCE local login (no client secret)
-- Artist input: mixed (IDs/URLs/names) with interactive disambiguation by default
+- Artist input: mixed (IDs/URLs/names) with batch-friendly resolution (`resolve`) + optional offline review for ambiguous names
 - Genre output: top 1 Spotify genre; fallback `"unknown"`
 - Playlist: create new playlist each run; prompt for public/private each run; de-dupe by track ID
 - Top tracks market: infer from user profile country (fallback `"US"`)
@@ -33,6 +34,7 @@ Status values: `Not started` | `In progress` | `Done`
 | 1. Repo + CLI skeleton | Add `pyproject.toml`, `src/spotify_tools/`, console entrypoint, config/logging scaffolding | Done | Added package metadata, CLI parser, entrypoint, and config loader. |
 | 2. Auth (PKCE) + token/cache | Tekore PKCE login, local callback, refresh flow, persist token under `.cache/spotify-tools/` | Done | Implemented PKCE callback flow + refresh token persistence in `.cache/spotify-tools/token.json`. |
 | 3. Artist inputs + resolution | Parse `.txt/.csv/.json`, normalize IDs/URLs/URIs, search + interactive disambiguation + caching, `--non-interactive` fail-fast | Done | Added file parsing, identifier normalization, search resolution, interactive prompt, cache file, and fail-fast behavior. |
+| 3b. Resolution at scale | Add `resolve` workflow with offline review CSV, batching, and rate-limit friendly behavior | Not started | Split resolution (matching) from downstream workflows (e.g. `classify`). |
 | 4. Command: `classify` | Fetch artist objects and emit JSON with `genre = genres[0]` else `"unknown"` | Done | Implemented classify pipeline and JSON output contract with `"unknown"` fallback. |
 | 5. Command: `playlist` | Infer market, fetch top tracks, take 5, global de-dupe, prompt visibility, create playlist, batch add, `--dry-run` | Not started |  |
 | 6. Command: `likes` | Paginate saved tracks, compute per-artist liked counts (any-artist match), optional grouped export JSON | Not started |  |
@@ -45,11 +47,12 @@ Status values: `Not started` | `In progress` | `Done`
 ### Console script
 Create a console script named `spotify-tools` with subcommands:
 
+- `spotify-tools resolve --artists <path> --resolved-out <path> --review-out <path> [--review-in <path>] [--search-rps <n>]`
 - `spotify-tools classify --artists <path> [--out <path>] [--non-interactive]`
 - `spotify-tools playlist --artists <path> [--name <string>] [--description <string>] [--out <path>] [--dry-run] [--non-interactive]`
 - `spotify-tools likes --artists <path> [--out <path>] [--list] [--list-out <path>] [--non-interactive]`
 
-Current status: only `classify` is implemented; `playlist` and `likes` are planned.
+Current status: `classify` is implemented; `resolve`, `playlist`, and `likes` are planned.
 
 Common options:
 - `--config <path>`: optional config file (default: `spotify-tools.toml` at repo root if present)
@@ -70,6 +73,15 @@ Each entry may be:
 Resolution behavior:
 - Default: if name is ambiguous, prompt to choose from top N results (display: name, followers, genres if available).
 - With `--non-interactive`: fail fast and report unresolved/ambiguous entries.
+- For large inputs: prefer `spotify-tools resolve` (batch-friendly) and review ambiguous matches offline, then run downstream workflows (e.g. `classify`) using the resolved mapping.
+
+---
+
+## Detailed Workflow Plans
+To keep this file focused, detailed plans live in separate workflow documents:
+
+- `docs/plans/artist-resolution.md`: batch-friendly artist matching (`resolve`) including offline review CSV and rate limiting strategy.
+- `docs/plans/classify-genres.md`: genre classification (`classify`) consuming resolved IDs and batching artist fetches.
 
 ---
 
@@ -171,11 +183,13 @@ Request at login:
 
 ### Command logic
 
+#### Resolve (Artist inputs -> Spotify artist IDs)
+See `docs/plans/artist-resolution.md` for the full decision-complete workflow.
+
 #### Classify
-1. Parse artist inputs from file.
-2. Resolve each to an artist ID (cache results).
-3. Fetch artist objects.
-4. Emit genre classification JSON.
+1. Resolve artist inputs to artist IDs (recommended: run `spotify-tools resolve` first).
+2. Fetch artist objects (batch where possible).
+3. Emit genre classification JSON.
 
 #### Playlist (Top 5 per artist)
 1. Resolve artist IDs.
@@ -207,6 +221,8 @@ Attribution rule: “Any artist on track” (includes featured artists).
   - On HTTP 429: respect `Retry-After`, retry.
   - On transient 5xx: exponential backoff, capped retries.
 - Show progress for long scans (`likes`) (e.g., tracks processed).
+
+For large batch artist resolution, minimize per-artist network calls and prefer batching/throttling (for example, search throttling via `--search-rps` and bulk hydrate via the artists endpoint). See `docs/plans/artist-resolution.md`.
 
 ---
 
