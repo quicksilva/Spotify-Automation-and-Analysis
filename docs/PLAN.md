@@ -34,11 +34,11 @@ Status values: `Not started` | `In progress` | `Done`
 | 1. Repo + CLI skeleton | Add `pyproject.toml`, `src/spotify_tools/`, console entrypoint, config/logging scaffolding | Done | Added package metadata, CLI parser, entrypoint, and config loader. |
 | 2. Auth (PKCE) + token/cache | Tekore PKCE login, local callback, refresh flow, persist token under `.cache/spotify-tools/` | Done | Implemented PKCE callback flow + refresh token persistence in `.cache/spotify-tools/token.json`. |
 | 3. Artist inputs + resolution | Parse `.txt/.csv/.json`, normalize IDs/URLs/URIs, search + interactive disambiguation + caching, `--non-interactive` fail-fast | Done | Added file parsing, identifier normalization, search resolution, interactive prompt, cache file, and fail-fast behavior. |
-| 3b. Resolution at scale | Add `resolve` workflow with offline review CSV, batching, and rate-limit friendly behavior | Not started | Split resolution (matching) from downstream workflows (e.g. `classify`). |
+| 3b. Resolution at scale | Add `resolve` workflow with offline review CSV, batching, and rate-limit friendly behavior | Done | Added resolve CLI with offline review CSV, batching, and search throttling. |
 | 4. Command: `classify` | Fetch artist objects and emit JSON with `genre = genres[0]` else `"unknown"` | Done | Implemented classify pipeline and JSON output contract with `"unknown"` fallback. |
 | 5. Command: `playlist` | Infer market, fetch top tracks, take 5, global de-dupe, prompt visibility, create playlist, batch add, `--dry-run` | Not started |  |
 | 6. Command: `likes` | Paginate saved tracks, compute per-artist liked counts (any-artist match), optional grouped export JSON | Not started |  |
-| 7. Hardening + tests + docs | Retry/429 handling, progress output, pytest unit tests, `README.md` setup + examples, `.gitignore` updates | Not started |  |
+| 7. Hardening + tests + docs | Retry/429 handling, progress output, pytest unit tests, `README.md` setup + examples, `.gitignore` updates | Not started | Track `resolve_artists_batch` modularization, shared heuristic dedup, and resolve unit tests (see `docs/plans/resolve-refactor-and-tests.md`). |
 
 ---
 
@@ -82,6 +82,15 @@ To keep this file focused, detailed plans live in separate workflow documents:
 
 - `docs/plans/artist-resolution.md`: batch-friendly artist matching (`resolve`) including offline review CSV and rate limiting strategy.
 - `docs/plans/classify-genres.md`: genre classification (`classify`) consuming resolved IDs and batching artist fetches.
+- `docs/plans/resolve-refactor-and-tests.md`: concrete refactor plan for `resolve_artists_batch` + pytest unit test skeleton for `resolve`.
+
+---
+
+## Review Follow-ups (2026-02-23)
+- Decompose `resolve_artists_batch` into smaller, focused helpers or a small stateful class to reduce coupled concerns and improve testability.
+- Deduplicate candidate-selection heuristics by extracting shared logic used by both interactive and batch paths to keep behavior consistent across workflows.
+- Add tests for the `resolve` workflow, including review-in overrides, cache hits, exact match auto-pick, popularity/follower thresholds, ambiguous review rows, and CSV column layout.
+- Details and execution steps: `docs/plans/resolve-refactor-and-tests.md`.
 
 ---
 

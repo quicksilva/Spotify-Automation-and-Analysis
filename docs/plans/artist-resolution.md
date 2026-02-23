@@ -111,3 +111,8 @@ For each ambiguous query after hydration:
 - Prefer fewer, batched requests over per-artist requests.
 - Use `--search-rps` to reduce the chance of hitting 429 on large inputs.
 
+ ## Review Follow-ups (2026-02-23)
+ - Decompose `resolve_artists_batch` into smaller helpers or a small stateful class to improve modularity and testing.
+ - Extract shared candidate-selection heuristics so interactive and batch resolution stay aligned.
+ - Add tests that cover review-in overrides, cache hits, auto-pick thresholds, ambiguous review rows, and CSV output columns.
+ - Implementation plan and test matrix: `docs/plans/resolve-refactor-and-tests.md`.
