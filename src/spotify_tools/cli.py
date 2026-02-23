@@ -11,6 +11,7 @@ from spotify_tools.classify_cmd import run_classify
 from spotify_tools.config import AppConfig, load_config
 from spotify_tools.output import emit_json
 from spotify_tools.resolve_artists import ResolutionError
+from spotify_tools.resolve_cmd import run_resolve
 from spotify_tools.spotify_client import create_client, detect_market
 
 
@@ -31,6 +32,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "classify":
         return _run_classify(args, config)
+    if args.command == "resolve":
+        return _run_resolve(args, config)
     if args.command in {"playlist", "likes"}:
         logging.error("Command '%s' is not implemented yet.", args.command)
         return 2
@@ -60,6 +63,36 @@ def build_parser() -> argparse.ArgumentParser:
         "--non-interactive",
         action="store_true",
         help="Fail if any artist cannot be resolved without prompts.",
+    )
+
+    resolve = subcommands.add_parser("resolve", help="Resolve artists to Spotify IDs with offline review.")
+    resolve.add_argument("--artists", required=True, help="Path to .txt/.csv/.json artists file.")
+    resolve.add_argument("--resolved-out", required=True, help="CSV path for resolved mappings.")
+    resolve.add_argument("--review-out", required=True, help="CSV path for review candidates.")
+    resolve.add_argument("--review-in", help="Optional CSV path with review choices.")
+    resolve.add_argument(
+        "--max-candidates",
+        type=int,
+        default=5,
+        help="Max search candidates per query (default 5).",
+    )
+    resolve.add_argument(
+        "--search-rps",
+        type=float,
+        default=5.0,
+        help="Search requests per second (default 5).",
+    )
+    resolve.add_argument(
+        "--auto-popularity-gap",
+        type=int,
+        default=15,
+        help="Auto-pick if popularity gap meets threshold (default 15).",
+    )
+    resolve.add_argument(
+        "--auto-follower-ratio",
+        type=float,
+        default=10.0,
+        help="Auto-pick if follower ratio meets threshold (default 10).",
     )
 
     playlist = subcommands.add_parser("playlist", help="Consolidate top tracks into a playlist.")
@@ -99,4 +132,27 @@ def _run_classify(args: argparse.Namespace, config: AppConfig) -> int:
         return 2
     except Exception as exc:
         logging.error("Classify failed: %s", exc)
+        return 1
+
+
+def _run_resolve(args: argparse.Namespace, config: AppConfig) -> int:
+    try:
+        token = get_token(config)
+        spotify = create_client(token)
+        run_resolve(
+            spotify=spotify,
+            artists_file=args.artists,
+            resolved_out=args.resolved_out,
+            review_out=args.review_out,
+            cache_path=config.artist_cache_path,
+            review_in=args.review_in,
+            max_candidates=args.max_candidates,
+            search_rps=args.search_rps,
+            auto_popularity_gap=args.auto_popularity_gap,
+            auto_follower_ratio=args.auto_follower_ratio,
+        )
+        persist_refresh_token(config.token_path, token.refresh_token)
+        return 0
+    except Exception as exc:
+        logging.error("Resolve failed: %s", exc)
         return 1

@@ -29,19 +29,24 @@ def load_artist_inputs(path: str | Path) -> list[str]:
 
 
 def parse_artist_identifier(value: str) -> str | None:
+    parsed = parse_artist_identifier_with_source(value)
+    return parsed[0] if parsed else None
+
+
+def parse_artist_identifier_with_source(value: str) -> tuple[str, str] | None:
     normalized = value.strip()
     if not normalized:
         return None
     if ARTIST_ID_PATTERN.fullmatch(normalized):
-        return normalized
+        return normalized, "id"
 
     uri_match = ARTIST_URI_PATTERN.fullmatch(normalized)
     if uri_match:
-        return uri_match.group(1)
+        return uri_match.group(1), "uri"
 
     url_match = ARTIST_URL_PATTERN.fullmatch(normalized)
     if url_match:
-        return url_match.group(1)
+        return url_match.group(1), "url"
 
     return None
 
