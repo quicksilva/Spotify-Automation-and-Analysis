@@ -3,6 +3,9 @@
 ## Scope
 Document a concrete refactor plan for `resolve_artists_batch` and a pytest unit-test skeleton for the `spotify-tools resolve` workflow. This plan is intended to be executed later; it should not change user-facing CLI flags or CSV output schema.
 
+## Status
+Done (2026-02-23). Refactor and unit tests implemented without changing CLI flags or CSV schemas.
+
 ## Goals
 - Keep `spotify-tools resolve` behavior and CSV columns unchanged.
 - Make the batch resolver modular and unit-testable (no nested closures, minimal shared mutable state).
@@ -122,3 +125,7 @@ Document a concrete refactor plan for `resolve_artists_batch` and a pytest unit-
 - Docs updated and linked as described.
 - The plan remains decision-complete (implementer can execute without further design decisions).
 
+## Implementation Notes (2026-02-23)
+- New modules: `resolve_models.py`, `resolve_policy.py`, `resolve_spotify.py`, `resolve_batch.py`, `resolve_cache.py`.
+- Interactive resolver now uses shared policy for auto-pick and shared cache helpers.
+- Pytest coverage added for review-in parsing, batch resolution behavior, and CSV output contracts.

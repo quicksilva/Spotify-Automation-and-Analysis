@@ -38,6 +38,16 @@ uv venv
 uv pip install -e .
 ```
 
+Dev/test dependencies:
+```powershell
+pip install -e .[dev]
+```
+
+With `uv`:
+```powershell
+uv pip install -e .[dev]
+```
+
 ### Usage (phase 1-4)
 `classify` reads a list of artists, resolves them to Spotify artist IDs, then returns the top Spotify genre per artist (or `"unknown"`).
 
@@ -64,6 +74,11 @@ spotify-tools classify --artists artists.txt --non-interactive
 Write output JSON to a file:
 ```powershell
 spotify-tools classify --artists artists.txt --out out/classify.json
+```
+
+### Testing
+```powershell
+pytest
 ```
 
 ### Notes

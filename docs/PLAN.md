@@ -38,7 +38,7 @@ Status values: `Not started` | `In progress` | `Done`
 | 4. Command: `classify` | Fetch artist objects and emit JSON with `genre = genres[0]` else `"unknown"` | Done | Implemented classify pipeline and JSON output contract with `"unknown"` fallback. |
 | 5. Command: `playlist` | Infer market, fetch top tracks, take 5, global de-dupe, prompt visibility, create playlist, batch add, `--dry-run` | Not started |  |
 | 6. Command: `likes` | Paginate saved tracks, compute per-artist liked counts (any-artist match), optional grouped export JSON | Not started |  |
-| 7. Hardening + tests + docs | Retry/429 handling, progress output, pytest unit tests, `README.md` setup + examples, `.gitignore` updates | Not started | Track `resolve_artists_batch` modularization, shared heuristic dedup, and resolve unit tests (see `docs/plans/resolve-refactor-and-tests.md`). |
+| 7. Hardening + tests + docs | Retry/429 handling, progress output, pytest unit tests, `README.md` setup + examples, `.gitignore` updates | In progress | Resolve refactor + unit tests complete; remaining items still open. |
 
 ---
 
@@ -87,9 +87,9 @@ To keep this file focused, detailed plans live in separate workflow documents:
 ---
 
 ## Review Follow-ups (2026-02-23)
-- Decompose `resolve_artists_batch` into smaller, focused helpers or a small stateful class to reduce coupled concerns and improve testability.
-- Deduplicate candidate-selection heuristics by extracting shared logic used by both interactive and batch paths to keep behavior consistent across workflows.
-- Add tests for the `resolve` workflow, including review-in overrides, cache hits, exact match auto-pick, popularity/follower thresholds, ambiguous review rows, and CSV column layout.
+- Done: decomposed `resolve_artists_batch` into smaller helpers with a `BatchResolver`.
+- Done: shared candidate-selection heuristics via `resolve_policy`.
+- Done: added resolve workflow unit tests and CSV serialization tests.
 - Details and execution steps: `docs/plans/resolve-refactor-and-tests.md`.
 
 ---
