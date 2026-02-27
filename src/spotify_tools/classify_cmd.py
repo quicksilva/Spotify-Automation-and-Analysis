@@ -10,18 +10,28 @@ from spotify_tools.input_artists import load_artist_inputs
 from spotify_tools.resolve_artists import resolve_artists
 
 
-def _fetch_artist_name_and_genres(spotify: tk.Spotify, artist_id: str) -> tuple[str, list[str]]:
+def _fetch_artist(spotify: tk.Spotify, artist_id: str):
     try:
-        artist = spotify.artist(artist_id)
+        return spotify.artist(artist_id)
     except Exception as exc:
         raise RuntimeError(f"Spotify artist lookup failed for id={artist_id}") from exc
 
-    name_value = getattr(artist, "name", None)
-    name = str(name_value).strip() if isinstance(name_value, str) and name_value.strip() else artist_id
 
+def _extract_artist_name(artist, artist_id: str) -> str:
+    name_value = getattr(artist, "name", None)
+    if isinstance(name_value, str) and name_value.strip():
+        return name_value.strip()
+    return artist_id
+
+
+def _extract_artist_genres(artist) -> list[str]:
     raw_genres = getattr(artist, "genres", None)
-    genres = [g for g in raw_genres if isinstance(g, str)] if isinstance(raw_genres, list) else []
-    return name, genres
+    return [g for g in raw_genres if isinstance(g, str)] if isinstance(raw_genres, list) else []
+
+
+def _fetch_artist_name_and_genres(spotify: tk.Spotify, artist_id: str) -> tuple[str, list[str]]:
+    artist = _fetch_artist(spotify, artist_id)
+    return _extract_artist_name(artist, artist_id), _extract_artist_genres(artist)
 
 
 def run_classify(

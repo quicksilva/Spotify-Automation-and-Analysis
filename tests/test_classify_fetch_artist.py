@@ -1,6 +1,10 @@
 from __future__ import annotations
 
-from spotify_tools.classify_cmd import _fetch_artist_name_and_genres
+from spotify_tools.classify_cmd import (
+    _extract_artist_genres,
+    _extract_artist_name,
+    _fetch_artist_name_and_genres,
+)
 
 
 class _FakeArtist:
@@ -25,3 +29,14 @@ def test_fetch_artist_name_and_genres_uses_artist_method() -> None:
     assert name == "Above & Beyond"
     assert genres == ["progressive trance", "uplifting trance"]
 
+
+def test_extract_artist_name_falls_back_to_id() -> None:
+    artist = _FakeArtist("", ["progressive trance"])
+
+    assert _extract_artist_name(artist, "10gzBoINW3cLJfZUka8Zoe") == "10gzBoINW3cLJfZUka8Zoe"
+
+
+def test_extract_artist_genres_filters_non_strings() -> None:
+    artist = _FakeArtist("Test", ["trance", 123, None])  # type: ignore[list-item]
+
+    assert _extract_artist_genres(artist) == ["trance"]
