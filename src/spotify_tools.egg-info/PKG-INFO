@@ -7,6 +7,8 @@ Description-Content-Type: text/markdown
 Requires-Dist: tekore<7,>=6.0
 Requires-Dist: tomli>=2.0.1; python_version < "3.11"
 Requires-Dist: python-dotenv<2,>=1.0
+Provides-Extra: dev
+Requires-Dist: pytest<9,>=8; extra == "dev"
 
 ## spotify-tools
 
@@ -43,7 +45,19 @@ pip install -e .
 
 If you use `uv`:
 ```powershell
+uv venv
+.\.venv\Scripts\Activate.ps1
 uv pip install -e .
+```
+
+Dev/test dependencies:
+```powershell
+pip install -e .[dev]
+```
+
+With `uv`:
+```powershell
+uv pip install -e .[dev]
 ```
 
 ### Usage (phase 1-4)
@@ -74,6 +88,23 @@ Write output JSON to a file:
 spotify-tools classify --artists artists.txt --out out/classify.json
 ```
 
+### Testing
+```powershell
+pytest
+```
+
 ### Notes
 - Tokens and caches are stored under `.cache/spotify-tools/` (gitignored).
 - First run opens your browser for Spotify OAuth (PKCE). The local tool listens on the configured redirect host/port.
+
+### Codex skills (repo-local)
+This repo also includes Codex CLI skills under `skills/` (separate from the `spotify-tools` Python package).
+
+- `skills/parse-artists/`: splits a lineup CSV `artist_original` column into clean per-artist rows (expands `B2B`/`B3B`/`W/`, strips trailing parenthetical set descriptors).
+
+Run the bundled script directly:
+```powershell
+python skills/parse-artists/scripts/parse_artists.py --input temp/input/EDC_2016_Lineup.csv --output temp/output/EDC_2016_Lineup_parsed.csv
+```
+
+Note: `temp/` is gitignored in this repo.
