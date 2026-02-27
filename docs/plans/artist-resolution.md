@@ -1,5 +1,8 @@
 # Artist Resolution (Resolve Inputs -> Spotify Artist IDs)
 
+## Status
+Done (2026-02-23). Implemented `spotify-tools resolve` workflow, batch resolver refactor, and pytest unit tests; see `docs/plans/resolve-refactor-and-tests.md`.
+
 ## Goal
 Resolve a large list of artist inputs (names, IDs, URLs, URIs) into Spotify artist IDs in a way that:
 - avoids a slow "prompt per artist" workflow,
@@ -8,7 +11,7 @@ Resolve a large list of artist inputs (names, IDs, URLs, URIs) into Spotify arti
 
 This workflow is intentionally split from downstream work (genre classification, playlist building, likes) so those commands can operate on known artist IDs.
 
-## CLI (planned)
+## CLI
 `spotify-tools resolve` reads an input artists file and writes:
 - a resolved mapping file (`--resolved-out`), and
 - a review file (`--review-out`) for ambiguous/unresolved items.
@@ -75,7 +78,7 @@ Read rules for `--review-in`:
 - If none chosen, keep it unresolved/ambiguous.
 - If multiple chosen, error out and list the offending `query_norm` values.
 
-## Resolution algorithm (planned)
+## Resolution algorithm
 
 ### Pass 0: Apply explicit identifiers
 If the input is an ID/URI/URL, resolve directly via the artists endpoint. Unresolvable IDs go to review/unresolved.
@@ -111,8 +114,5 @@ For each ambiguous query after hydration:
 - Prefer fewer, batched requests over per-artist requests.
 - Use `--search-rps` to reduce the chance of hitting 429 on large inputs.
 
- ## Review Follow-ups (2026-02-23)
- - Decompose `resolve_artists_batch` into smaller helpers or a small stateful class to improve modularity and testing.
- - Extract shared candidate-selection heuristics so interactive and batch resolution stay aligned.
- - Add tests that cover review-in overrides, cache hits, auto-pick thresholds, ambiguous review rows, and CSV output columns.
- - Implementation plan and test matrix: `docs/plans/resolve-refactor-and-tests.md`.
+## Follow-ups
+Done (2026-02-23): refactor + shared policy + unit tests implemented; see `docs/plans/resolve-refactor-and-tests.md`.

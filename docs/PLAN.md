@@ -52,7 +52,7 @@ Create a console script named `spotify-tools` with subcommands:
 - `spotify-tools playlist --artists <path> [--name <string>] [--description <string>] [--out <path>] [--dry-run] [--non-interactive]`
 - `spotify-tools likes --artists <path> [--out <path>] [--list] [--list-out <path>] [--non-interactive]`
 
-Current status: `classify` is implemented; `resolve`, `playlist`, and `likes` are planned.
+Current status: `classify` and `resolve` are implemented; `playlist` and `likes` are planned.
 
 Common options:
 - `--config <path>`: optional config file (default: `spotify-tools.toml` at repo root if present)
