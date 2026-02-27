@@ -11,14 +11,15 @@ from spotify_tools.resolve_artists import resolve_artists
 
 
 def _fetch_artist_name_and_genres(spotify: tk.Spotify, artist_id: str) -> tuple[str, list[str]]:
-    response = spotify.send(tk.Request(method="GET", url=f"artists/{artist_id}"))
-    if response.status_code != 200:
-        raise RuntimeError(f"Spotify artist lookup failed for id={artist_id}: HTTP {response.status_code}")
-    payload = response.content or {}
-    if not isinstance(payload, dict):
-        raise RuntimeError(f"Spotify artist lookup returned unexpected payload for id={artist_id}")
-    name = payload.get("name") if isinstance(payload.get("name"), str) else artist_id
-    raw_genres = payload.get("genres")
+    try:
+        artist = spotify.artist(artist_id)
+    except Exception as exc:
+        raise RuntimeError(f"Spotify artist lookup failed for id={artist_id}") from exc
+
+    name_value = getattr(artist, "name", None)
+    name = str(name_value).strip() if isinstance(name_value, str) and name_value.strip() else artist_id
+
+    raw_genres = getattr(artist, "genres", None)
     genres = [g for g in raw_genres if isinstance(g, str)] if isinstance(raw_genres, list) else []
     return name, genres
 
