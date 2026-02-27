@@ -75,6 +75,13 @@ def _load_csv(path: Path) -> list[str]:
             for row in rows[1:]
             if len(row) > artist_index and row[artist_index].strip()
         ]
+    if "artist_id" in header:
+        artist_id_index = header.index("artist_id")
+        return [
+            row[artist_id_index].strip()
+            for row in rows[1:]
+            if len(row) > artist_id_index and row[artist_id_index].strip()
+        ]
 
     return [row[0].strip() for row in rows if row and row[0].strip()]
 
