@@ -8,3 +8,7 @@ __pycache__/
 !.env.example
 
 temp/
+
+# Editor and tool config
+.vscode/
+.claude/
