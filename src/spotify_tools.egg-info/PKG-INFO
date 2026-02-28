@@ -5,6 +5,7 @@ Summary: CLI tools for Spotify artist classification and playlist workflows.
 Requires-Python: >=3.9
 Description-Content-Type: text/markdown
 Requires-Dist: tekore<7,>=6.0
+Requires-Dist: httpx<1,>=0.27
 Requires-Dist: tomli>=2.0.1; python_version < "3.11"
 Requires-Dist: python-dotenv<2,>=1.0
 Provides-Extra: dev

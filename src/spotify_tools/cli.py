@@ -67,7 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
     classify.add_argument(
         "--skip-unresolved",
         action="store_true",
-        help="Skip artists that cannot be resolved (warn and continue) instead of failing.",
+        help="Warn and continue past unresolvable artists instead of failing. Implies --non-interactive.",
     )
 
     resolve = subcommands.add_parser("resolve", help="Resolve artists to Spotify IDs with offline review.")
@@ -127,7 +127,7 @@ def _run_classify(args: argparse.Namespace, config: AppConfig) -> int:
             artists_file=args.artists,
             artist_cache_path=config.artist_cache_path,
             market=market,
-            non_interactive=args.non_interactive,
+            non_interactive=args.non_interactive or args.skip_unresolved,
             skip_unresolved=args.skip_unresolved,
         )
         emit_json(payload, args.out)

@@ -7,6 +7,7 @@ src/spotify_tools/classify_cmd.py
 src/spotify_tools/cli.py
 src/spotify_tools/config.py
 src/spotify_tools/input_artists.py
+src/spotify_tools/musicbrainz.py
 src/spotify_tools/output.py
 src/spotify_tools/resolve_artists.py
 src/spotify_tools/resolve_batch.py
@@ -22,6 +23,8 @@ src/spotify_tools.egg-info/dependency_links.txt
 src/spotify_tools.egg-info/entry_points.txt
 src/spotify_tools.egg-info/requires.txt
 src/spotify_tools.egg-info/top_level.txt
+tests/test_classify_fetch_artist.py
+tests/test_input_artists.py
 tests/test_resolve_batch.py
 tests/test_resolve_cmd_csv.py
 tests/test_resolve_review_in.py
