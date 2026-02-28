@@ -5,12 +5,54 @@ import json
 from pathlib import Path
 import re
 
+# Trailing set descriptors: "(SUNRISE SET)", "(B2B SET)", etc.
+_SET_SUFFIX = re.compile(r"\s*\([^)]+\)\s*$")
+# Collaboration separators: B2B, B3B, B4B, W/
+_COLLAB_SEP = re.compile(r"\s+(?:b\db|w/)\s+", re.IGNORECASE)
+
 ARTIST_ID_PATTERN = re.compile(r"^[A-Za-z0-9]{22}$")
 ARTIST_URI_PATTERN = re.compile(r"^spotify:artist:([A-Za-z0-9]{22})$", re.IGNORECASE)
 ARTIST_URL_PATTERN = re.compile(
     r"^(?:https?://)?open\.spotify\.com/artist/([A-Za-z0-9]{22})(?:[/?].*)?$",
     re.IGNORECASE,
 )
+
+
+def expand_artist_inputs(
+    raw_inputs: list[str],
+) -> tuple[list[str], dict[str, str]]:
+    """Strip set suffixes and split B2B/W/ names into individual artists.
+
+    Inputs that are Spotify IDs, URIs, or URLs are passed through unchanged
+    (they have no ambiguous B2B structure).
+
+    Returns
+    -------
+    search_inputs:
+        Individual artist names/identifiers to pass to the resolver.
+    original_map:
+        Mapping of search_name -> original lineup string for traceability.
+        Where the same search name arises from multiple originals, the first
+        occurrence wins.
+    """
+    search_inputs: list[str] = []
+    original_map: dict[str, str] = {}
+
+    for raw in raw_inputs:
+        # Spotify identifiers pass through as-is — no set suffix or B2B applies
+        if parse_artist_identifier(raw) is not None:
+            search_inputs.append(raw)
+            original_map.setdefault(raw, raw)
+            continue
+
+        stripped = _SET_SUFFIX.sub("", raw).strip()
+        parts = _COLLAB_SEP.split(stripped)
+        individuals = [p.strip() for p in parts if p.strip()]
+        for individual in individuals:
+            search_inputs.append(individual)
+            original_map.setdefault(individual, raw)
+
+    return search_inputs, original_map
 
 
 def load_artist_inputs(path: str | Path) -> list[str]:

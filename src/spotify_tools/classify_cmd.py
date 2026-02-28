@@ -7,7 +7,7 @@ from typing import Any
 
 import tekore as tk
 
-from spotify_tools.input_artists import load_artist_inputs
+from spotify_tools.input_artists import expand_artist_inputs, load_artist_inputs
 from spotify_tools.musicbrainz import fetch_genres as mb_fetch_genres
 from spotify_tools.resolve_artists import resolve_artists
 from spotify_tools.resolve_models import ResolvedArtist
@@ -43,13 +43,15 @@ def run_classify(
     market: str,
     non_interactive: bool,
 ) -> dict[str, Any]:
-    artist_inputs = load_artist_inputs(artists_file)
-    if not artist_inputs:
+    raw_inputs = load_artist_inputs(artists_file)
+    if not raw_inputs:
         raise ValueError("No artists found in the provided artists file.")
+
+    search_inputs, original_map = expand_artist_inputs(raw_inputs)
 
     resolution = resolve_artists(
         spotify=spotify,
-        artist_inputs=artist_inputs,
+        artist_inputs=search_inputs,
         cache_path=artist_cache_path,
         non_interactive=non_interactive,
     )
@@ -73,9 +75,10 @@ def run_classify(
     artist_rows: list[dict[str, Any]] = []
     for item in resolution.resolved:
         genres = item.genres if item.genres is not None else genre_map.get(item.artist_id, [])
+        original_input = original_map.get(item.input_value, item.input_value)
         artist_rows.append(
             {
-                "input": item.input_value,
+                "input": original_input,
                 "artist_id": item.artist_id,
                 "name": item.name,
                 "genre": _pick_genre(genres),
@@ -83,9 +86,18 @@ def run_classify(
             }
         )
 
+    # Map unresolved search names back to original festival names, deduplicating
+    seen: set[str] = set()
+    unresolved: list[str] = []
+    for name in resolution.unresolved:
+        original = original_map.get(name, name)
+        if original not in seen:
+            seen.add(original)
+            unresolved.append(original)
+
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "market": market,
         "artists": artist_rows,
-        "unresolved": resolution.unresolved,
+        "unresolved": unresolved,
     }

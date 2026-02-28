@@ -6,7 +6,7 @@ from pathlib import Path
 
 import tekore as tk
 
-from spotify_tools.input_artists import load_artist_inputs
+from spotify_tools.input_artists import expand_artist_inputs, load_artist_inputs
 from spotify_tools.resolve_artists import BatchResolutionResult, ResolvedMappingRow, ReviewRow, resolve_artists_batch
 
 
@@ -22,9 +22,11 @@ def run_resolve(
     auto_popularity_gap: int,
     auto_follower_ratio: float,
 ) -> BatchResolutionResult:
-    artist_inputs = load_artist_inputs(artists_file)
-    if not artist_inputs:
+    raw_inputs = load_artist_inputs(artists_file)
+    if not raw_inputs:
         raise ValueError("No artists found in the provided artists file.")
+
+    artist_inputs, original_map = expand_artist_inputs(raw_inputs)
 
     result = resolve_artists_batch(
         spotify=spotify,
@@ -37,7 +39,7 @@ def run_resolve(
         auto_follower_ratio=auto_follower_ratio,
     )
 
-    _write_resolved_csv(Path(resolved_out), result.resolved)
+    _write_resolved_csv(Path(resolved_out), result.resolved, original_map)
     _write_review_csv(Path(review_out), result.review)
 
     logging.info(
@@ -48,7 +50,11 @@ def run_resolve(
     return result
 
 
-def _write_resolved_csv(path: Path, rows: list[ResolvedMappingRow]) -> None:
+def _write_resolved_csv(
+    path: Path,
+    rows: list[ResolvedMappingRow],
+    original_map: dict[str, str] | None = None,
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = [
         "input",
@@ -62,9 +68,10 @@ def _write_resolved_csv(path: Path, rows: list[ResolvedMappingRow]) -> None:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         for row in rows:
+            original = (original_map or {}).get(row.input_value, row.input_value)
             writer.writerow(
                 {
-                    "input": row.input_value,
+                    "input": original,
                     "input_norm": row.input_norm,
                     "artist_id": row.artist_id,
                     "artist_name": row.artist_name,

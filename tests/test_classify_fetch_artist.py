@@ -3,6 +3,7 @@ from __future__ import annotations
 import httpx
 
 from spotify_tools.classify_cmd import _pick_genre
+from spotify_tools.input_artists import expand_artist_inputs as _expand_artist_inputs
 from spotify_tools.musicbrainz import fetch_genres
 from spotify_tools.resolve_models import ResolvedArtist
 
@@ -194,3 +195,53 @@ def test_pick_genre_empty_list() -> None:
 def test_pick_genre_first_specific() -> None:
     """Non-generic tag is returned immediately."""
     assert _pick_genre(["drum and bass"]) == "drum and bass"
+
+
+# --- expand_artist_inputs tests ---
+
+def test_expand_strips_set_suffix() -> None:
+    """Parenthetical suffixes are stripped for the search name."""
+    inputs, original_map = _expand_artist_inputs(["ABOVE & BEYOND (SUNRISE SET)"])
+    assert inputs == ["ABOVE & BEYOND"]
+    assert original_map["ABOVE & BEYOND"] == "ABOVE & BEYOND (SUNRISE SET)"
+
+
+def test_expand_splits_b2b() -> None:
+    """B2B names are split into individual artist search terms."""
+    inputs, original_map = _expand_artist_inputs(["AHEE B2B LIQUID STRANGER"])
+    assert inputs == ["AHEE", "LIQUID STRANGER"]
+    assert original_map["AHEE"] == "AHEE B2B LIQUID STRANGER"
+    assert original_map["LIQUID STRANGER"] == "AHEE B2B LIQUID STRANGER"
+
+
+def test_expand_splits_b3b() -> None:
+    """B3B (3-way) names are split into three individual artists."""
+    inputs, original_map = _expand_artist_inputs(
+        ["AUDIOFREQ B3B CODE BLACK B3B TONESHIFTERZ"]
+    )
+    assert inputs == ["AUDIOFREQ", "CODE BLACK", "TONESHIFTERZ"]
+    assert original_map["AUDIOFREQ"] == "AUDIOFREQ B3B CODE BLACK B3B TONESHIFTERZ"
+
+
+def test_expand_splits_with_slash() -> None:
+    """W/ separator is split, keeping the primary artist."""
+    inputs, original_map = _expand_artist_inputs(["A.M.C W/ PHANTOM"])
+    assert inputs == ["A.M.C", "PHANTOM"]
+    assert original_map["A.M.C"] == "A.M.C W/ PHANTOM"
+
+
+def test_expand_plain_name_unchanged() -> None:
+    """Plain artist names pass through unmodified."""
+    inputs, original_map = _expand_artist_inputs(["Boys Noize", "Bou"])
+    assert inputs == ["Boys Noize", "Bou"]
+    assert original_map["Boys Noize"] == "Boys Noize"
+    assert original_map["Bou"] == "Bou"
+
+
+def test_expand_preserves_first_original_on_collision() -> None:
+    """If the same search name appears twice (from different originals), first wins."""
+    inputs, original_map = _expand_artist_inputs(
+        ["AHEE B2B LIQUID STRANGER", "AHEE"]
+    )
+    # "AHEE" appears first from the B2B expansion
+    assert original_map["AHEE"] == "AHEE B2B LIQUID STRANGER"
