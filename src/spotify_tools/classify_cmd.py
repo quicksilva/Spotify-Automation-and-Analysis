@@ -42,6 +42,7 @@ def run_classify(
     artist_cache_path: Path,
     market: str,
     non_interactive: bool,
+    skip_unresolved: bool = False,
 ) -> dict[str, Any]:
     raw_inputs = load_artist_inputs(artists_file)
     if not raw_inputs:
@@ -54,6 +55,7 @@ def run_classify(
         artist_inputs=search_inputs,
         cache_path=artist_cache_path,
         non_interactive=non_interactive,
+        skip_unresolved=skip_unresolved,
     )
 
     # Collect artists that still need genres (will be all of them currently,

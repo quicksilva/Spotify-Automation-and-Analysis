@@ -34,6 +34,7 @@ def resolve_artists(
     artist_inputs: list[str],
     cache_path: Path,
     non_interactive: bool,
+    skip_unresolved: bool = False,
 ) -> ResolutionResult:
     cache = load_cache(cache_path)
     resolved: list[ResolvedArtist] = []
@@ -50,10 +51,11 @@ def resolve_artists(
                         input_value=raw_input,
                         artist_id=artist.id,
                         name=artist.name,
+                        genres=None,
                     )
                 )
                 continue
-            _handle_unresolved(raw_input, non_interactive, unresolved, "Spotify artist ID not found.")
+            _handle_unresolved(raw_input, non_interactive, skip_unresolved, unresolved, "Spotify artist ID not found.")
             continue
 
         cache_key = normalize_input(raw_input)
@@ -66,13 +68,14 @@ def resolve_artists(
                         input_value=raw_input,
                         artist_id=artist.id,
                         name=artist.name,
+                        genres=None,
                     )
                 )
                 continue
 
         artist_candidates = search_artist_candidates(spotify, raw_input)
         if not artist_candidates:
-            _handle_unresolved(raw_input, non_interactive, unresolved, "No artist search results.")
+            _handle_unresolved(raw_input, non_interactive, skip_unresolved, unresolved, "No artist search results.")
             continue
 
         chosen = _choose_candidate(
@@ -80,6 +83,7 @@ def resolve_artists(
             query=raw_input,
             candidates=artist_candidates,
             non_interactive=non_interactive,
+            skip_unresolved=skip_unresolved,
             unresolved=unresolved,
         )
         if chosen is None:
@@ -90,6 +94,7 @@ def resolve_artists(
                 input_value=raw_input,
                 artist_id=chosen.id,
                 name=chosen.name,
+                genres=chosen.genres,
             )
         )
         cache[cache_key] = chosen.id
@@ -104,11 +109,13 @@ def resolve_artists(
 def _handle_unresolved(
     raw_input: str,
     non_interactive: bool,
+    skip_unresolved: bool,
     unresolved: list[str],
     reason: str,
 ) -> None:
-    if non_interactive:
+    if non_interactive and not skip_unresolved:
         raise ResolutionError(f"Unable to resolve '{raw_input}': {reason}")
+    logging.warning("Skipping unresolved artist '%s': %s", raw_input, reason)
     unresolved.append(raw_input)
 
 
@@ -121,6 +128,7 @@ def _choose_candidate(
     query: str,
     candidates: list[ArtistCandidate],
     non_interactive: bool,
+    skip_unresolved: bool,
     unresolved: list[str],
 ) -> ArtistCandidate | None:
     if len(candidates) == 1:
@@ -136,6 +144,7 @@ def _choose_candidate(
         _handle_unresolved(
             query,
             non_interactive,
+            skip_unresolved,
             unresolved,
             "Ambiguous artist name in non-interactive mode.",
         )
