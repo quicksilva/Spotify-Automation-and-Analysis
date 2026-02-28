@@ -24,6 +24,7 @@ class ResolvedArtist:
     input_value: str
     artist_id: str
     name: str
+    genres: list[str] | None = None
 
 
 @_dataclass_compat(slots=True)
