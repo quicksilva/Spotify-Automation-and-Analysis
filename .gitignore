@@ -12,3 +12,6 @@ temp/
 # Editor and tool config
 .vscode/
 .claude/
+
+# Windows crash dumps
+*.stackdump
