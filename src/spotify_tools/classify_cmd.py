@@ -14,7 +14,10 @@ def _fetch_artist(spotify: tk.Spotify, artist_id: str):
     try:
         return spotify.artist(artist_id)
     except Exception as exc:
-        raise RuntimeError(f"Spotify artist lookup failed for id={artist_id}") from exc
+        exc_name = exc.__class__.__name__
+        message = str(exc).strip()
+        detail = f"{exc_name}: {message}" if message else exc_name
+        raise RuntimeError(f"Spotify artist lookup failed for id={artist_id} ({detail})") from exc
 
 
 def _extract_artist_name(artist, artist_id: str) -> str:
