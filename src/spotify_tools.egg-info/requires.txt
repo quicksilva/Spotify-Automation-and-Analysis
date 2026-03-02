@@ -1,0 +1,9 @@
+tekore<7,>=6.0
+httpx<1,>=0.27
+python-dotenv<2,>=1.0
+
+[:python_version < "3.11"]
+tomli>=2.0.1
+
+[dev]
+pytest<9,>=8

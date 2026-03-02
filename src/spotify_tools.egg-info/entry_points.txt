@@ -1,0 +1,2 @@
+[console_scripts]
+spotify-tools = spotify_tools.cli:main
