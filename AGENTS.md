@@ -20,6 +20,8 @@ Install (editable):
 ## Common Commands
 - Help: `spotify-tools --help`
 - Classify: `spotify-tools classify --artists artists.txt`
+- Resolve (batch, offline review): `spotify-tools resolve --artists artists.txt --resolved-out out/resolved.csv --review-out out/review.csv`
+- Resolve (apply review choices): `spotify-tools resolve --artists artists.txt --resolved-out out/resolved.csv --review-out out/review.csv --review-in out/review.csv`
 - Syntax check (no deps required): `python -c "import ast, pathlib; [ast.parse(p.read_text(encoding='utf-8')) for p in pathlib.Path('src').rglob('*.py')]; print('ok')"`
 
 ## Conventions

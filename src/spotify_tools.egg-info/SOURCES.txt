@@ -9,6 +9,7 @@ src/spotify_tools/config.py
 src/spotify_tools/input_artists.py
 src/spotify_tools/musicbrainz.py
 src/spotify_tools/output.py
+src/spotify_tools/playlist_cmd.py
 src/spotify_tools/resolve_artists.py
 src/spotify_tools/resolve_batch.py
 src/spotify_tools/resolve_cache.py
@@ -16,6 +17,7 @@ src/spotify_tools/resolve_cmd.py
 src/spotify_tools/resolve_models.py
 src/spotify_tools/resolve_policy.py
 src/spotify_tools/resolve_spotify.py
+src/spotify_tools/spotify_api.py
 src/spotify_tools/spotify_client.py
 src/spotify_tools.egg-info/PKG-INFO
 src/spotify_tools.egg-info/SOURCES.txt
@@ -25,6 +27,7 @@ src/spotify_tools.egg-info/requires.txt
 src/spotify_tools.egg-info/top_level.txt
 tests/test_classify_fetch_artist.py
 tests/test_input_artists.py
+tests/test_playlist_cmd.py
 tests/test_resolve_batch.py
 tests/test_resolve_cmd_csv.py
 tests/test_resolve_review_in.py

@@ -1,14 +1,14 @@
-## spotify-tools
+# spotify-tools
 
-CLI utilities for Spotify workflows (artist genre classification now; playlist + likes later).
+CLI utilities for Spotify artist resolution and genre classification. `playlist` and `likes` subcommands exist but are not implemented yet.
 
-### Prerequisites
+## Prerequisites
 - Python 3.9+
 - A Spotify Developer app (Spotify Dashboard)
   - Copy the app's Client ID
   - Add a Redirect URI (default used by this repo): `http://127.0.0.1:8765/callback`
 
-### Setup
+## Setup
 Set environment variable (or create a `.env` file; auto-loaded if present):
 - `SPOTIFY_CLIENT_ID` (required)
 
@@ -21,6 +21,7 @@ You can also use a config file (`spotify-tools.toml` in the repo root, or pass `
 [spotify]
 client_id = "your_client_id"
 redirect_uri = "http://127.0.0.1:8765/callback"
+scopes = ["user-read-private", "user-library-read", "playlist-modify-private", "playlist-modify-public"]
 
 [app]
 cache_dir = ".cache/spotify-tools"
@@ -48,8 +49,18 @@ With `uv`:
 uv pip install -e .[dev]
 ```
 
-### Usage (phase 1-4)
-`classify` reads a list of artists, resolves them to Spotify artist IDs, then returns the top Spotify genre per artist (or `"unknown"`).
+## Input Formats
+All commands that accept `--artists` support:
+- `.txt` lines (blank lines and `#` comments ignored)
+- `.csv` with an `artist` or `artist_id` column (otherwise the first column is used)
+- `.json` array of strings
+
+When `artist` entries are names, the parser strips trailing parenthetical set descriptors (for example `"(SUNRISE SET)"`) and splits collaborations like `B2B`, `B3B`, `B4B`, or `W/` into individual artists.
+
+## Usage
+
+### Classify
+`classify` resolves artists to Spotify IDs, then returns the top genre per artist (or `"unknown"`). If Spotify does not provide genres, it looks up tags from MusicBrainz.
 
 Create an artists file, for example `artists.txt`:
 ```text
@@ -64,9 +75,7 @@ Run:
 spotify-tools classify --artists artists.txt
 ```
 
-Note: `playlist` and `likes` subcommands are present but not implemented yet.
-
-Non-interactive (fails on ambiguous/unresolvable inputs):
+Non-interactive (fails on ambiguous/unresolvable inputs unless you also pass `--skip-unresolved`):
 ```powershell
 spotify-tools classify --artists artists.txt --non-interactive
 ```
@@ -76,16 +85,29 @@ Write output JSON to a file:
 spotify-tools classify --artists artists.txt --out out/classify.json
 ```
 
-### Testing
+### Resolve
+`resolve` performs batch artist resolution and writes two CSVs: a resolved mapping file and a review file for ambiguous/unresolved entries.
+
+Run:
+```powershell
+spotify-tools resolve --artists artists.txt --resolved-out out/resolved.csv --review-out out/review.csv
+```
+
+To apply manual review choices, mark the chosen row(s) in the review CSV by setting `chosen` to `1`, then re-run:
+```powershell
+spotify-tools resolve --artists artists.txt --resolved-out out/resolved.csv --review-out out/review.csv --review-in out/review.csv
+```
+
+## Testing
 ```powershell
 pytest
 ```
 
-### Notes
+## Notes
 - Tokens and caches are stored under `.cache/spotify-tools/` (gitignored).
 - First run opens your browser for Spotify OAuth (PKCE). The local tool listens on the configured redirect host/port.
 
-### Codex skills (repo-local)
+## Codex Skills (Repo-Local)
 This repo also includes Codex CLI skills under `skills/` (separate from the `spotify-tools` Python package).
 
 - `skills/parse-artists/`: splits a lineup CSV `artist_original` column into clean per-artist rows (expands `B2B`/`B3B`/`W/`, strips trailing parenthetical set descriptors).
