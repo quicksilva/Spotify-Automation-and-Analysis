@@ -35,8 +35,8 @@ Status values: `Not started` | `In progress` | `Done`
 | 2. Auth (PKCE) + token/cache | Tekore PKCE login, local callback, refresh flow, persist token under `.cache/spotify-tools/` | Done | Implemented PKCE callback flow + refresh token persistence in `.cache/spotify-tools/token.json`. |
 | 3. Artist inputs + resolution | Parse `.txt/.csv/.json`, normalize IDs/URLs/URIs, search + interactive disambiguation + caching, `--non-interactive` fail-fast | Done | Added file parsing, identifier normalization, search resolution, interactive prompt, cache file, and fail-fast behavior. |
 | 3b. Resolution at scale | Add `resolve` workflow with offline review CSV, batching, and rate-limit friendly behavior | Done | Added resolve CLI with offline review CSV, batching, and search throttling. |
-| 4. Command: `classify` | Fetch artist objects and emit JSON with `genre = genres[0]` else `"unknown"` | Done | Implemented classify pipeline and JSON output contract with `"unknown"` fallback. |
-| 5. Command: `playlist` | Infer market, fetch top tracks, take 5, global de-dupe, prompt visibility, create playlist, batch add, `--dry-run` | Not started |  |
+| 4. Command: `classify` | Fetch artist objects and emit JSON with `genre = genres[0]` else `"unknown"` | Done | Implemented classify pipeline with MusicBrainz genre lookup (Spotify PKCE no longer returns genres). `--skip-unresolved` flag added. B2B/W/ expansion in `input_artists.py`. |
+| 5. Command: `playlist` | Infer market, fetch top tracks, take 5, global de-dupe, prompt visibility, create playlist, batch add, `--dry-run` | Done | Implemented playlist pipeline with configurable tracks-per-artist, top tracks caching, de-dupe with backfill, visibility prompt, and dry-run support. |
 | 6. Command: `likes` | Paginate saved tracks, compute per-artist liked counts (any-artist match), optional grouped export JSON | Not started |  |
 | 7. Hardening + tests + docs | Retry/429 handling, progress output, pytest unit tests, `README.md` setup + examples, `.gitignore` updates | In progress | Resolve refactor + unit tests complete; remaining items still open. |
 
@@ -109,7 +109,7 @@ All implemented commands print a JSON object to stdout. If `--out` is provided, 
       "artist_id": "…",
       "name": "Radiohead",
       "genre": "alternative rock",
-      "spotify_genres": ["alternative rock", "art rock"]
+      "genres": ["alternative rock", "art rock"]
     }
   ],
   "unresolved": []
@@ -117,8 +117,9 @@ All implemented commands print a JSON object to stdout. If `--out` is provided, 
 ```
 
 Genre rule:
-- If Spotify artist `genres` array is non-empty: `genre = genres[0]`
-- Else: `genre = "unknown"` and `spotify_genres = []`
+- Genres are fetched from MusicBrainz (community tags sorted by vote count); Spotify PKCE no longer returns genre data.
+- `genre = _pick_genre(genres)` — first tag not in `_GENERIC_TAGS`; falls back to `genres[0]` if all are generic, or `"unknown"` if list is empty.
+- `genres` (formerly `spotify_genres`) is the full tag list from MusicBrainz.
 
 ### `playlist` output
 ```json

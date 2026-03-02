@@ -1,47 +1,22 @@
 from __future__ import annotations
 
 import logging
-import time
 from typing import Callable
 
 import tekore as tk
 
 from spotify_tools.resolve_models import ArtistCandidate
+from spotify_tools.spotify_api import RateLimiter, send_with_retry
 
-
-class RateLimiter:
-    def __init__(self, rps: float | None) -> None:
-        if rps is None or rps <= 0:
-            self._interval = 0.0
-        else:
-            self._interval = 1.0 / rps
-        self._last = None
-
-    def wait(self) -> None:
-        if self._interval <= 0:
-            return
-        now = time.monotonic()
-        if self._last is not None:
-            elapsed = now - self._last
-            if elapsed < self._interval:
-                time.sleep(self._interval - elapsed)
-        self._last = time.monotonic()
-
-
-def send_with_retry(
-    spotify: tk.Spotify,
-    request: tk.Request,
-    max_retries: int = 3,
-) -> tk.Response:
-    response = spotify.send(request)
-    attempts = 0
-    while response.status_code == 429 and attempts < max_retries:
-        delay = _retry_after_seconds(response)
-        logging.warning("Spotify rate limit hit. Sleeping for %.2fs before retry.", delay)
-        time.sleep(delay)
-        attempts += 1
-        response = spotify.send(request)
-    return response
+# Re-export for backwards compatibility with any external consumers
+__all__ = [
+    "RateLimiter",
+    "send_with_retry",
+    "get_artist_candidate_by_id",
+    "search_artist_candidates",
+    "hydrate_artist_candidates",
+    "hydrate_artist_candidates_bulk",
+]
 
 
 def get_artist_candidate_by_id(
@@ -265,15 +240,3 @@ def hydrate_artist_candidates_bulk(
                 candidate.popularity = popularity
 
 
-def _retry_after_seconds(response: tk.Response) -> float:
-    headers = getattr(response, "headers", None)
-    if isinstance(headers, dict):
-        raw_value = headers.get("Retry-After") or headers.get("retry-after")
-        if isinstance(raw_value, (int, float)):
-            return float(raw_value)
-        if isinstance(raw_value, str):
-            try:
-                return float(raw_value.strip())
-            except ValueError:
-                return 1.0
-    return 1.0

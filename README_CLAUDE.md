@@ -8,7 +8,7 @@ A Python CLI for Spotify artist classification and playlist workflows. Authentic
 |---|---|---|
 | `classify` | ✅ Done | Resolve artists and return each one's primary Spotify genre |
 | `resolve` | ✅ Done | Batch-resolve artist names → Spotify IDs with offline review support |
-| `playlist` | 🔜 Planned | Build a playlist of top 5 tracks per artist |
+| `playlist` | ✅ Done | Build a playlist of top N tracks per artist (configurable, default 5) |
 | `likes` | 🔜 Planned | Count and export liked songs by artist |
 
 ---
@@ -142,6 +142,18 @@ Each entry in your file can be any of:
 | Spotify URI | `spotify:artist:4Z8W4fkeB5StFmgYMO4zFP` |
 | Spotify URL | `https://open.spotify.com/artist/4Z8W4fkeB5StFmgYMO4zFP` |
 
+### Festival / lineup name expansion
+
+Plain-text entries are pre-processed before resolution:
+
+- **Set suffixes** are stripped: `Bicep (LIVE SET)` → `Bicep`
+- **B2B / W/ collaborations** are split into individual artists:
+  - `Fisher B2B Chris Lake` → `Fisher`, `Chris Lake`
+  - `Four Tet W/ Thom Yorke` → `Four Tet`, `Thom Yorke`
+  - Supports B2B, B3B, B4B, and W/ separators (case-insensitive)
+
+The original lineup string is preserved in the output's `input` field for traceability.
+
 ---
 
 ## Commands
@@ -158,6 +170,9 @@ spotify-tools classify --artists artists.txt --out results.json
 
 # Fail immediately on ambiguous names instead of prompting
 spotify-tools classify --artists artists.txt --non-interactive
+
+# Skip artists that cannot be resolved (warn and continue)
+spotify-tools classify --artists artists.txt --skip-unresolved
 ```
 
 **Output (printed to stdout and optionally saved to `--out`):**
@@ -172,14 +187,16 @@ spotify-tools classify --artists artists.txt --non-interactive
       "artist_id": "4Z8W4fkeB5StFmgYMO4zFP",
       "name": "Radiohead",
       "genre": "alternative rock",
-      "spotify_genres": ["alternative rock", "art rock", "oxford indie"]
+      "genres": ["alternative rock", "art rock", "oxford indie"]
     }
   ],
   "unresolved": []
 }
 ```
 
-**Genre rule:** `genre` is the first entry in Spotify's genre list, or `"unknown"` if Spotify has no genres for the artist.
+**Genre source:** Genres are fetched from [MusicBrainz](https://musicbrainz.org/) (community-curated tags, sorted by vote count), because Spotify's PKCE API no longer returns genre data.
+
+**Genre rule:** `genre` is the first non-generic tag from MusicBrainz (skipping overly broad tags like `"electronic"` or `"seen live"`), falling back to the top tag if all are generic, or `"unknown"` if no tags are found.
 
 ---
 
@@ -234,6 +251,75 @@ The National,the national,ambiguous,2,..id..,The National (other),12345,20,pop,
 
 ---
 
+### `playlist` — Build a top-tracks playlist
+
+Creates a new Spotify playlist containing the top N tracks from each artist. Tracks are de-duplicated globally (if two artists share a track, it only appears once). When a duplicate is removed, the tool backfills from the artist's remaining top tracks to get as close to N as possible.
+
+```bash
+# Basic usage (creates playlist interactively, asks public/private)
+spotify-tools playlist --artists artists.txt
+
+# Dry run — compute everything but don't create the playlist
+spotify-tools playlist --artists artists.txt --dry-run
+
+# Custom track count and playlist name
+spotify-tools playlist --artists artists.txt --tracks-per-artist 3 --name "My Top 3 Mix"
+
+# Non-interactive (skips unresolved artists, defaults to private)
+spotify-tools playlist --artists artists.txt --non-interactive --skip-unresolved
+
+# Force re-fetch top tracks (bypass cache)
+spotify-tools playlist --artists artists.txt --refresh-tracks
+```
+
+**Options:**
+
+| Flag | Default | Description |
+|---|---|---|
+| `--name` | `"Artist Top {n} Mix"` | Playlist name |
+| `--description` | Auto-generated | Playlist description |
+| `--tracks-per-artist` | `5` | Number of top tracks per artist |
+| `--out` | Auto-generated path | Output JSON file path |
+| `--dry-run` | off | Compute results without creating a playlist |
+| `--non-interactive` | off | No prompts; defaults to private visibility |
+| `--skip-unresolved` | off | Warn and skip unresolved artists (implies `--non-interactive`) |
+| `--refresh-tracks` | off | Bypass top tracks cache and re-fetch from Spotify |
+
+**Output:**
+
+```json
+{
+  "generated_at": "2026-03-01T12:00:00+00:00",
+  "market": "US",
+  "playlist": {
+    "id": "...",
+    "name": "Artist Top 5 Mix",
+    "public": false,
+    "url": "https://open.spotify.com/playlist/..."
+  },
+  "added_track_ids": ["..."],
+  "skipped": {
+    "duplicate_track_ids": ["..."],
+    "unavailable_in_market": ["..."]
+  },
+  "per_artist": [
+    {
+      "artist_id": "...",
+      "name": "...",
+      "top_track_ids": ["..."],
+      "added_track_ids": ["..."]
+    }
+  ],
+  "unresolved": []
+}
+```
+
+When `--dry-run` is used, `"playlist"` is `null` (everything else is populated normally).
+
+**Top tracks cache:** Fetched top tracks are cached to `.cache/spotify-tools/top_tracks_cache.json` to avoid re-fetching on retry. Use `--refresh-tracks` to bypass.
+
+---
+
 ## Global Flags
 
 These flags work with all commands:
@@ -254,6 +340,7 @@ All cache files live under `.cache/spotify-tools/` (gitignored):
 |---|---|
 | `token.json` | OAuth refresh token — do not share or commit |
 | `artist_cache.json` | Resolved name → Spotify ID mappings (speeds up repeat runs) |
+| `top_tracks_cache.json` | Cached top tracks per artist (avoids re-fetching on retry) |
 
 ---
 
@@ -288,18 +375,24 @@ CLI entry point (cli.py)
   │
   ├── classify command
   │     └── classify_cmd.py
-  │           ├── input_artists.py    ← parse file, normalize IDs
+  │           ├── input_artists.py    ← parse file, normalize IDs, expand B2B/W/
   │           ├── resolve_artists.py  ← interactive resolution
-  │           └── Spotify API         ← fetch genres per artist
+  │           └── musicbrainz.py      ← fetch genres (MusicBrainz tags)
   │
-  └── resolve command
-        └── resolve_cmd.py
-              ├── input_artists.py    ← parse file, normalize IDs
-              ├── resolve_batch.py    ← BatchResolver (rate-limited)
-              ├── resolve_policy.py   ← auto-pick heuristics
-              ├── resolve_spotify.py  ← raw API: search + hydrate
-              ├── resolve_cache.py    ← JSON name→ID cache
-              └── resolve_models.py   ← shared dataclasses
+  ├── resolve command
+  │     └── resolve_cmd.py
+  │           ├── input_artists.py    ← parse file, normalize IDs
+  │           ├── resolve_batch.py    ← BatchResolver (rate-limited)
+  │           ├── resolve_policy.py   ← auto-pick heuristics
+  │           ├── resolve_spotify.py  ← raw API: search + hydrate
+  │           ├── resolve_cache.py    ← JSON name→ID cache
+  │           └── resolve_models.py   ← shared dataclasses
+  │
+  └── playlist command
+        └── playlist_cmd.py
+              ├── input_artists.py    ← parse file, normalize IDs, expand B2B/W/
+              ├── resolve_artists.py  ← interactive resolution
+              └── spotify_api.py      ← top tracks, playlist creation, shared helpers
 ```
 
 ---
@@ -329,14 +422,17 @@ spotify-tools/
 │       ├── auth.py                 # PKCE OAuth flow, token persistence
 │       ├── spotify_client.py       # Tekore client factory, market detection
 │       ├── input_artists.py        # File parsing, identifier normalization
-│       ├── classify_cmd.py         # classify runner
+│       ├── classify_cmd.py         # classify runner (resolves + MusicBrainz genres)
+│       ├── musicbrainz.py          # MusicBrainz genre/tag lookup
 │       ├── resolve_cmd.py          # resolve runner + CSV serialization
 │       ├── resolve_artists.py      # Interactive resolution (for classify)
 │       ├── resolve_batch.py        # Batch resolution class (for resolve)
 │       ├── resolve_models.py       # Shared dataclasses
 │       ├── resolve_policy.py       # auto_pick_candidate heuristics
 │       ├── resolve_cache.py        # JSON artist cache load/save
-│       ├── resolve_spotify.py      # Raw Spotify API: search, hydrate, retry
+│       ├── resolve_spotify.py      # Raw Spotify API: search, hydrate
+│       ├── spotify_api.py          # General Spotify API: retry, rate limit, top tracks, playlists
+│       ├── playlist_cmd.py         # playlist runner (resolves + top tracks + de-dupe)
 │       └── output.py               # emit_json: stdout + optional file
 ├── tests/                          # pytest unit tests
 ├── docs/
@@ -353,6 +449,7 @@ spotify-tools/
 | Package | Purpose |
 |---|---|
 | `tekore` | Spotify Web API SDK |
+| `httpx` | HTTP client for MusicBrainz genre lookup |
 | `python-dotenv` | Auto-load `.env` files |
 | `tomli` | TOML config parsing (Python < 3.11 only) |
 

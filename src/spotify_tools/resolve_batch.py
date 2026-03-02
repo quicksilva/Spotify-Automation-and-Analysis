@@ -16,12 +16,11 @@ from spotify_tools.resolve_models import (
 )
 from spotify_tools.resolve_policy import auto_pick_candidate, normalize_input
 from spotify_tools.resolve_spotify import (
-    RateLimiter,
     get_artist_candidate_by_id,
     hydrate_artist_candidates_bulk,
     search_artist_candidates,
-    send_with_retry,
 )
+from spotify_tools.spotify_api import RateLimiter, send_with_retry
 
 
 def load_review_choices(review_path: Path) -> dict[str, str]:
